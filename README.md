@@ -35,4 +35,4 @@ node prueba.mjs capitan  # solo Bruma contra Bruma
 
 ## Revisión de cambios
 
-Cada PR lo revisa solo el revisor de `goncloud-pr-review`, que deja un comentario con lo que encontró. Para repetir la revisión del mismo commit, comenta `ai-review: revisar` en el PR.
+Los PRs de este repo los revisa automáticamente el revisor de `goncloud-pr-review`, que deja un comentario con lo que encontró. Los borradores se revisan al marcarlos como listos, y los PRs que vienen de un fork no se revisan solos. Para repetir la revisión del mismo commit, comenta `ai-review: revisar` en el PR.
