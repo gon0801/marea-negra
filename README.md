@@ -2,7 +2,7 @@
 
 Juego de estrategia en pixel art, inspirado en hundir barcos. Prototipo para un jugador contra el Capitán Bruma.
 
-Cada lado esconde un tesoro en uno de sus tres barcos. Gana quien hunde primero el tesoro rival.
+Cada lado elige en secreto 3 de 4 barcos modernos y nombra a uno su buque insignia. Gana quien hunde primero el buque insignia rival.
 
 ## Jugar
 
@@ -10,10 +10,12 @@ Abre `index.html` en el navegador. No hay que instalar nada.
 
 ## Reglas
 
-- **Movimientos:** 3 por ronda, planeados en secreto. Mover, sonar y señuelo gastan 1; torpedo gasta 2 (máximo uno por ronda).
-- **Lancha:** 1 vida, se mueve hasta 3 casillas.
-- **Velero:** 2 vidas; mientras flote, el primer sonar de cada ronda es secreto.
-- **Acorazado:** 4 vidas; después de moverse descansa una ronda.
+- **Movimientos:** 3 por ronda, planeados en secreto. Mover, sonar, señuelo y mina gastan 1; torpedo gasta 2 (máximo uno por ronda).
+- **Patrullera:** 2 vidas, se mueve hasta 3 casillas.
+- **Fragata:** 2 vidas; mientras flote, el primer sonar de cada ronda es secreto.
+- **Portaaviones:** 4 vidas; después de moverse descansa una ronda.
+- **Minador:** 2 vidas; mientras flote, puede poner 2 minas por partida en el mar rival.
+- **Mina:** el rival no la ve. Quita 1 vida al barco que se mueva a esa casilla o pase por ella, desde la ronda siguiente. No explota bajo un barco quieto.
 - **Furia:** si un torpedo te da, la ronda siguiente tienes 4 movimientos.
 - **Orden de tiro:** se sortea al empezar y se alterna cada ronda. Un barco hundido ya no dispara.
 - **Marea:** el mar se reduce en las rondas 12, 17 y 22. En la ronda 30 hay empate.

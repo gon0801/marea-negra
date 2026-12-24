@@ -20,14 +20,33 @@ function juega(A,B){const l=[M.lado(M.flota()),M.lado(M.flota())],c=[new A,new B
  // Ganar por torpedo detiene la marea de esa ronda.
  const w=[f(),f()];w[0].barcos[0]={x:0,y:0,hp:1,tesoro:true};w[1].barcos[0]={x:3,y:3,hp:1,tesoro:true};assert.equal(M.resolver(w,[[{t:'torpedo',b:1,x:3,y:3}],[]],12,1).fin,0)}
 // Tipos de barco y Furia
-{const L=(...h)=>M.lado([{x:1,y:1,hp:h[0],tipo:'lancha',tesoro:true},{x:5,y:5,hp:h[1],tipo:'velero'},{x:6,y:2,hp:h[2],tipo:'acorazado'}]),f=()=>L(1,2,4),mv=(b,x,y)=>({t:'mover',b,x,y}),s=(x,y)=>({t:'sonar',x,y}),t=(x,y)=>({t:'torpedo',b:1,x,y});
+{const L=(...h)=>M.lado([{x:1,y:1,hp:h[0],tipo:'patrullera',tesoro:true},{x:5,y:5,hp:h[1],tipo:'fragata'},{x:6,y:2,hp:h[2],tipo:'portaaviones'}]),f=()=>L(1,2,4),mv=(b,x,y)=>({t:'mover',b,x,y}),s=(x,y)=>({t:'sonar',x,y}),t=(x,y)=>({t:'torpedo',b:1,x,y});
  assert.equal(M.preparar(f(),[mv(0,1,4)],1).length,1);assert.equal(M.preparar(f(),[mv(0,1,5)],1).length,0);assert.equal(M.preparar(f(),[mv(1,5,3)],1).length,0);
  const l=f();assert.equal(M.preparar(l,[mv(2,6,3)],1).length,1);assert.equal(M.preparar(l,[mv(2,6,4)],2).length,0);assert.equal(M.preparar(l,[mv(2,6,4)],3).length,1);
  let o=M.resolver([f(),f()],[[s(1,1),s(4,4)],[]],1).obs;assert.deepEqual(o[1].rivalSonares,[{x:4,y:4}]);assert.equal(o[1].rivalSecretos,1);assert.equal(o[0].sonares.length,2);
- o=M.resolver([L(1,0,4),f()],[[s(1,1)],[]],1).obs;assert.equal(o[1].rivalSonares.length,1);assert.deepEqual(o[1].rivalCaidos,[1]);
+ o=M.resolver([L(1,0,4),f()],[[s(1,1)],[]],1).obs;assert.equal(o[1].rivalSonares.length,1);assert.deepEqual(o[1].rivalCaidos,['fragata']);
  const g=[f(),f()],tres=[s(0,0),s(3,3),s(6,6),s(0,6)];M.resolver(g,[[t(5,5)],[]],1);assert.equal(g[1].furia,true);assert.equal(g[0].furia,false);
  assert.equal(M.preparar(M.copia(g[1]),tres,2).length,4);assert.equal(M.preparar(M.copia(g[0]),tres,2).length,3);assert.equal(M.preparar(M.copia(g[1]),[t(0,0),t(1,1)],2).length,1);
  M.resolver(g,[[],[]],2);assert.equal(g[1].furia,false)}
 assert.deepEqual([1,11,12,16,17,21,22,30].map(M.anillo),[0,0,1,1,2,2,3,3]);
+// Flotas: 3 tipos distintos de 4, y los sabidos siempre van.
+for(let i=0;i<200;i++){const t=M.flota().map(b=>b.tipo);assert.equal(new Set(t).size,3);const k=M.elegir(['minador','fragata']);assert.equal(k.length,3);assert(k.includes('minador')&&k.includes('fragata'))}
+// Minas
+{const L=(...h)=>M.lado([{x:1,y:1,hp:h[0],tipo:'patrullera',tesoro:true},{x:5,y:5,hp:h[1],tipo:'minador'},{x:6,y:2,hp:h[2],tipo:'portaaviones'}]),f=()=>L(2,2,4),mina=(x,y)=>({t:'mina',x,y}),mv=(b,x,y)=>({t:'mover',b,x,y}),t=(b,x,y)=>({t:'torpedo',b,x,y});
+ assert.equal(M.preparar(f(),[mina(0,0),mina(0,0)],1).length,1);assert.equal(M.preparar(f(),[mina(0,0),mina(1,0),mina(2,0)],1).length,2);assert.equal(M.preparar(L(2,0,4),[mina(0,0)],1).length,0);
+ // La mina no actúa la ronda en que se pone ni bajo un barco quieto.
+ let g=[f(),f()],o=M.resolver(g,[[mina(2,1),mina(6,2)],[mv(0,2,1)]],1).obs;assert.equal(o[0].minas.length,0);assert.equal(g[0].minas.length,2);
+ o=M.resolver(g,[[],[]],2).obs;assert.equal(o[0].minas.length,0);assert.equal(g[1].barcos[2].hp,4);
+ // Explota al pasar (horizontal y luego vertical), avisa a los dos y se gasta.
+ g=[f(),f()];M.resolver(g,[[mina(2,1)],[]],1);let z=M.resolver(g,[[],[mv(0,3,2)]],2);assert.equal(g[1].barcos[0].hp,1);assert.deepEqual([g[1].barcos[0].x,g[1].barcos[0].y],[3,2]);assert.deepEqual(z.obs[0].minas,[{x:2,y:1,hundio:null,oro:false}]);assert.deepEqual(z.obs[1].rivalMinas,z.obs[0].minas);assert.equal(g[0].minas.length,0);assert.equal(g[1].furia,false);
+ g=[f(),f()];M.resolver(g,[[mina(1,2)],[]],1);M.resolver(g,[[],[mv(0,2,2)]],2);assert.equal(g[1].barcos[0].hp,2);
+ // Hundir la insignia con una mina gana antes de los torpedos.
+ g=[f(),L(1,2,4)];g[0].minas=[{x:1,y:2}];g[0].barcos[0].hp=1;z=M.resolver(g,[[],[mv(0,1,2),t(1,1,1)]],3,1);assert.equal(z.fin,0);assert.equal(z.obs[1].cancelado,true);assert.equal(z.obs[1].porMina,true);assert.equal(g[0].barcos[0].hp,1);
+ // Un barco que se hunde en una mina no dispara ni pone minas; los demás sí.
+ g=[f(),L(2,1,4)];g[0].minas=[{x:5,y:4}];z=M.resolver(g,[[],[mv(1,5,4),mina(0,0)]],3);assert.equal(z.fin,null);assert.equal(z.obs[0].minas[0].hundio,'minador');assert.deepEqual(z.obs[0].rivalCaidos,['minador']);assert.equal(g[1].minas.length,0);
+ g=[f(),L(2,1,4)];g[0].minas=[{x:5,y:4}];z=M.resolver(g,[[],[mv(1,5,4),t(1,1,1)]],3);assert.equal(z.obs[1].cancelado&&z.obs[1].porMina,true);assert.equal(g[0].barcos[0].hp,2);
+ // Dos insignias hundidas por minas a la vez: empate. La marea borra las minas del borde.
+ g=[L(1,2,4),L(1,2,4)];g.forEach(l=>l.minas=[{x:1,y:2}]);assert.equal(M.resolver(g,[[mv(0,1,2)],[mv(0,1,2)]],3).fin,'empate');
+ g=[f(),f()];g[0].minas=[{x:0,y:3},{x:3,y:3}];M.resolver(g,[[],[]],12);assert.deepEqual(g[0].minas,[{x:3,y:3}])}
 // Uso: node prueba.mjs [azar|capitan]; sin argumento corre las dos.
 for(const [n,A,B] of [['Capitán vs azar',M.Capitan,Azar],['Capitán vs capitán',M.Capitan,M.Capitan]].filter(k=>!process.argv[2]||k[0].endsWith(process.argv[2].replace('capitan','capitán')))){let w=[0,0,0],rs=[];for(let i=0;i<150;i++){const g=juega(A,B);w[g.fin==='empate'?2:g.fin]++;rs.push(g.r)}rs.sort((a,b)=>a-b);console.log(n,'gana/pierde/empata',w.join('/'),'rondas mediana',rs[75],'min',rs[0],'max',rs[149])}
