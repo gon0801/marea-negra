@@ -62,5 +62,8 @@ for(let i=0;i<200;i++){const t=M.flota().map(b=>b.tipo);assert.equal(new Set(t).
  g=[M.lado([{x:3,y:3,hp:2,tipo:'fragata',tesoro:true},{x:4,y:4,hp:2,tipo:'minador'},{x:2,y:2,hp:2,tipo:'patrullera'}]),L()];g[0].senuelos=[{x:3,y:4,ttl:3},{x:4,y:3,ttl:3}];g[1].barcos.forEach((b,i)=>Object.assign(b,{x:3+i%2,y:3+(i>>1)}));M.resolver(g,[[],[]],22);assert(M.abierta(g[0].barcos[2].x,g[0].barcos[2].y,22));assert.equal(g[0].senuelos.length,1);
  // El portaaviones puede salir de una casilla que se cierra aunque se haya movido.
  const p={x:0,y:3,hp:4,tipo:'portaaviones',movio:10};assert.equal(M.descansa(p,11),false);assert.equal(M.descansa({...p,x:3},11),true)}
+// Celular: el mar que se ve y la acción elegida coinciden siempre.
+{const o=(res,minas=[],marea=[])=>({rivalTorpedo:res&&{res},rivalMinas:minas,marea});
+ for(const her of ['mover','senuelo','sonar','torpedo','mina'])for(const [k,mar] of [[o('hit'),'mio'],[o('near'),'mio'],[o('miss'),'suyo'],[o('decoy'),'suyo'],[o(null),'suyo'],[o(null,[1]),'mio'],[o(null,[],[1]),'mio']]){const v=M.vista(k,her);assert.equal(v.mar,mar);assert.equal(M.marDe(v.her),mar);if(M.marDe(her)===mar)assert.equal(v.her,her)}}
 // Uso: node prueba.mjs [azar|capitan]; sin argumento corre las dos.
 for(const [n,A,B] of [['Capitán vs azar',M.Capitan,Azar],['Capitán vs capitán',M.Capitan,M.Capitan]].filter(k=>!process.argv[2]||k[0].endsWith(process.argv[2].replace('capitan','capitán')))){let w=[0,0,0],rs=[];for(let i=0;i<150;i++){const g=juega(A,B);w[g.fin==='empate'?2:g.fin]++;rs.push(g.r)}rs.sort((a,b)=>a-b);console.log(n,'gana/pierde/empata',w.join('/'),'rondas mediana',rs[75],'min',rs[0],'max',rs[149])}
