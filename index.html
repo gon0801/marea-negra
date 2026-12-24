@@ -52,7 +52,7 @@ dialog{background:#101a31;color:inherit;border:3px solid #6dffb0;max-width:600px
 </main>
 <dialog id="dlg"><h2>Hunde el buque insignia rival antes de que hundan el tuyo</h2><ol>
 <li>Hay 4 barcos y llevas 3. El rival no sabe cuáles. Uno es tu buque insignia ★: si lo hunden, pierdes. Tú eliges cuál es.</li>
-<li><b>Patrullera:</b> 2 vidas, se mueve hasta 3 casillas. <b>Fragata:</b> 2 vidas; mientras flote, tu primer sonar de cada ronda es secreto. <b>Portaaviones:</b> 4 vidas, pero después de moverse descansa una ronda. <b>Minador:</b> 2 vidas; mientras flote, puede poner minas.</li>
+<li><b>Patrullera:</b> 2 vidas, se mueve hasta 3 casillas. <b>Fragata:</b> 2 vidas; mientras flote, tu primer sonar de cada ronda es secreto. <b>Portaaviones:</b> 4 vidas, pero después de moverse descansa una ronda, salvo que su casilla se vaya a cerrar. <b>Minador:</b> 2 vidas; mientras flote, puede poner minas.</li>
 <li>Cada ronda tienes 3 movimientos y los repartes como quieras: por ejemplo, 3 sonares, o 1 torpedo y 1 sonar. Los que no uses se pierden. Los dos planean en secreto.</li>
 <li><b>Mover (gasta 1):</b> cada barco se mueve una vez por ronda. Es silencioso.</li>
 <li><b>Furia:</b> si un torpedo te da, la ronda siguiente tienes 4 movimientos.</li>
@@ -62,7 +62,7 @@ dialog{background:#101a31;color:inherit;border:3px solid #6dffb0;max-width:600px
 <li><b>Torpedo (gasta 2):</b> ataca una casilla y revela la fila de tu barco. Al fallar, avisa si había un barco real al lado. Máximo uno por ronda.</li>
 <li><b>Quién dispara primero:</b> se sortea al empezar y se alterna cada ronda. Si hundes el barco que iba a dispararte, su tiro no sale. Si hundes el buque insignia, ganas ahí mismo.</li>
 <li>Cada ronda va en este orden: mover (y ahí explotan las minas), señuelos y minas nuevas, sonares, torpedos.</li>
-<li>En las rondas 12, 17 y 22 se cierra el borde. Si un barco termina ahí, la marea lo empuja adentro y le quita 1 vida, pero nunca la última. Si nadie gana en la ronda 30, es empate.</li></ol>
+<li>En las rondas 12, 17 y 22 se cierra el borde. Si un barco termina ahí, la marea lo empuja adentro y le quita 1 vida, pero nunca la última. Ese empujón no activa minas. Si nadie gana en la ronda 30, es empate.</li></ol>
 <p><b>Primera jugada sugerida:</b> usa 2 sonares en zonas distintas y mueve un barco.</p><button class="go" id="cerrar">A jugar</button></dialog>
 <script id="motor">
 const Motor=(()=>{
@@ -87,7 +87,7 @@ function flota(tipos=elegir()){const b=[];while(b.length<3){const x=azar(N),y=az
 const ruta=(a,b)=>{const c=[];let{x,y}=a;while(x!==b.x)c.push({x:x+=Math.sign(b.x-x),y});while(y!==b.y)c.push({x,y:y+=Math.sign(b.y-y)});return c};
 // Hace explotar las minas que pisaron los barcos de l; quita de la lista las usadas.
 function pisar(l,antes,minas){const ex=[];l.barcos.forEach((b,i)=>{if(b.hp<1)return;for(const p of ruta(antes[i],b)){const k=minas.findIndex(m=>m.x===p.x&&m.y===p.y);if(k<0)continue;minas.splice(k,1);b.hp--;ex.push({...p,hundio:b.hp<1?b.tipo:null,oro:b.hp<1&&!!b.tesoro});if(b.hp<1){b.x=p.x;b.y=p.y;break}}});return ex}
-// La marea quita 1 vida a cada barco que quedó fuera, nunca la última, y lo empuja a la casilla abierta más cercana.
+// La marea quita 1 vida a cada barco que quedó fuera, nunca la última, y lo empuja a la casilla abierta más cercana. El empujón no activa minas.
 function marea(l,r){const g=[];for(const b of l.barcos){if(b.hp<1||abierta(b.x,b.y,r))continue;const golpe=b.hp>1;if(golpe)b.hp--;let m=null;for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!abierta(x,y,r)||en(l.barcos,x,y))continue;const d=Math.abs(b.x-x)+Math.abs(b.y-y)+(l.senuelos.some(s=>s.x===x&&s.y===y)?.5:0);if(!m||d<m.d)m={x,y,d}}
   b.x=m.x;b.y=m.y;l.senuelos=l.senuelos.filter(s=>s.x!==b.x||s.y!==b.y);g.push({tipo:b.tipo,x:b.x,y:b.y,golpe})}return g}
 const lugares=l=>l.barcos.map(({x,y})=>({x,y}));
@@ -251,7 +251,7 @@ function carteles(){const f=S.fase==='fin',h=f?S.hist[S.ver]:null,P=f?h.o:S.pist
  const suyos=f?h.lados[1].barcos.map(q=>q.tipo):[...S.sabe,'','',''].slice(0,3);
  $('#flotaSuya').innerHTML=suyos.map(t=>{const x=caidos.includes(t),n=t||'barco sin identificar';return `<span class="${x?'x':''}" title="${n}"><img alt="${n}" src="${t?IMG[t+(x?'Mal':'')]:IMG.duda}">${x?'hundido':''}</span>`}).join('');
  for(const [id,z] of [['#ladoMio',b],['#ladoSuyo',a]])$(id).className=S.anima?'anima'+(z?.res==='hit'?' golpe':'')+((id==='#ladoMio')===(primero(S.hist.at(-1).r)===0)?' segundo':''):'';S.anima=false}
-const DOTE={patrullera:'2 vidas. Se mueve hasta 3 casillas',fragata:'2 vidas. Tu primer sonar de cada ronda es secreto',portaaviones:'4 vidas. Tras moverse, descansa una ronda',minador:'2 vidas. Pone 2 minas en el mar rival'};
+const DOTE={patrullera:'2 vidas. Se mueve hasta 3 casillas',fragata:'2 vidas. Tu primer sonar de cada ronda es secreto',portaaviones:'4 vidas. Tras moverse descansa, salvo si se cierra su casilla',minador:'2 vidas. Pone 2 minas en el mar rival'};
 // En la colocación: los 3 que llevas y el que se queda. Tocar el que se queda lo cambia por el elegido.
 function cartas(){const d=document.createElement('div');d.className='cartas';for(const t of M.TIPOS){const bs=S.lados[0].barcos,i=bs.findIndex(b=>b.tipo===t.tipo),b=document.createElement('button');b.className='carta'+(i<0?' fuera':i===S.sel?' on':'');b.innerHTML=`<img alt="" src="${IMG[t.tipo]}"><strong>${t.tipo}${bs[i]?.tesoro?' ★':''}</strong>${DOTE[t.tipo]}<small style="display:block;color:#ffd166">${i<0?'Se queda: toca para cambiar':i===S.sel?'Elegido':'Va contigo'}</small>`;b.onclick=()=>{if(i>=0)S.sel=i;else Object.assign(bs[S.sel],t);pintar()};d.append(b)}$('#plan').append(d)}
 const primero=r=>(S.ini+r-1)%2;

@@ -52,8 +52,11 @@ for(let i=0;i<200;i++){const t=M.flota().map(b=>b.tipo);assert.equal(new Set(t).
  g=[f(),f()];g[0].minas=[{x:0,y:3},{x:3,y:3}];M.resolver(g,[[],[]],12);assert.deepEqual(g[0].minas,[{x:3,y:3}])}
 // Marea: un solo golpe y empujón adentro; nadie queda atrapado, ni en la esquina ni con sus barcos alrededor.
 {const L=(hp=2)=>M.lado([{x:0,y:0,hp,tipo:'fragata',tesoro:true},{x:1,y:1,hp:2,tipo:'minador'},{x:5,y:5,hp:4,tipo:'portaaviones'}]);
- let g=[L(),L()];g[0].minas=[{x:2,y:1}];let z=M.resolver(g,[[],[]],12);assert.equal(z.obs[0].marea.length,1);assert.equal(g[0].barcos[0].hp,1);assert(M.abierta(g[0].barcos[0].x,g[0].barcos[0].y,12));assert(g[0].barcos[0].x!==1||g[0].barcos[0].y!==1);
+ let g=[L(),L()];g[0].minas=[{x:2,y:1}];let z=M.resolver(g,[[],[]],12);assert.equal(z.obs[0].marea.length,1);assert.equal(g[0].barcos[0].hp,1);// Va a la abierta más cercana que esté libre, y el empujón no activa la mina que hay ahí.
+ assert.deepEqual([g[1].barcos[0].x,g[1].barcos[0].y],[2,1]);assert.equal(g[1].barcos[0].hp,1);assert.equal(z.obs[0].minas.length,0);assert.deepEqual(g[0].minas,[{x:2,y:1}]);
  z=M.resolver(g,[[],[]],13);assert.equal(z.obs[0].marea.length,0);assert.equal(g[0].barcos[0].hp,1);
+ // Dos barcos fuera a la vez: cada uno a su casilla más cercana.
+ g=[L(),L()];Object.assign(g[0].barcos[1],{x:7,y:4});Object.assign(g[0].barcos[0],{x:0,y:4});M.resolver(g,[[],[]],12);assert.deepEqual(g[0].barcos.slice(0,2).map(b=>[b.x,b.y]),[[1,4],[6,4]]);
  g=[L(1),L()];z=M.resolver(g,[[],[]],12);assert.equal(z.fin,null);assert.equal(z.obs[0].marea[0].golpe,false);assert.equal(g[0].barcos[0].hp,1);assert(M.abierta(g[0].barcos[0].x,g[0].barcos[0].y,12));
  // Mar mínimo de 2×2 lleno de barcos y señuelos: también cabe.
  g=[M.lado([{x:3,y:3,hp:2,tipo:'fragata',tesoro:true},{x:4,y:4,hp:2,tipo:'minador'},{x:2,y:2,hp:2,tipo:'patrullera'}]),L()];g[0].senuelos=[{x:3,y:4,ttl:3},{x:4,y:3,ttl:3}];g[1].barcos.forEach((b,i)=>Object.assign(b,{x:3+i%2,y:3+(i>>1)}));M.resolver(g,[[],[]],22);assert(M.abierta(g[0].barcos[2].x,g[0].barcos[2].y,22));assert.equal(g[0].senuelos.length,1);
