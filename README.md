@@ -18,7 +18,7 @@ Abre `index.html` en el navegador. No hay que instalar nada.
 - **Mina:** el rival no la ve. Quita 1 vida al barco que se mueva a esa casilla o pase por ella, desde la ronda siguiente. No explota bajo un barco quieto.
 - **Furia:** si un torpedo te da, la ronda siguiente tienes 4 movimientos.
 - **Orden de tiro:** se sortea al empezar y se alterna cada ronda. Un barco hundido ya no dispara.
-- **Marea:** el mar se reduce en las rondas 12, 17 y 22. En la ronda 30 hay empate.
+- **Marea:** el mar se reduce en las rondas 12, 17 y 22. La marea empuja al barco que queda fuera a la casilla abierta más cercana y le quita 1 vida, pero nunca la última. El portaaviones no descansa si su casilla se va a cerrar. En la ronda 30 hay empate.
 
 ## Pruebas
 

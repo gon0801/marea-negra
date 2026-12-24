@@ -62,7 +62,7 @@ dialog{background:#101a31;color:inherit;border:3px solid #6dffb0;max-width:600px
 <li><b>Torpedo (gasta 2):</b> ataca una casilla y revela la fila de tu barco. Al fallar, avisa si había un barco real al lado. Máximo uno por ronda.</li>
 <li><b>Quién dispara primero:</b> se sortea al empezar y se alterna cada ronda. Si hundes el barco que iba a dispararte, su tiro no sale. Si hundes el buque insignia, ganas ahí mismo.</li>
 <li>Cada ronda va en este orden: mover (y ahí explotan las minas), señuelos y minas nuevas, sonares, torpedos.</li>
-<li>En las rondas 12, 17 y 22 se cierra el borde. Un barco que termina ahí recibe un golpe cada ronda. Si nadie gana en la ronda 30, es empate.</li></ol>
+<li>En las rondas 12, 17 y 22 se cierra el borde. Si un barco termina ahí, la marea lo empuja adentro y le quita 1 vida, pero nunca la última. Si nadie gana en la ronda 30, es empate.</li></ol>
 <p><b>Primera jugada sugerida:</b> usa 2 sonares en zonas distintas y mueve un barco.</p><button class="go" id="cerrar">A jugar</button></dialog>
 <script id="motor">
 const Motor=(()=>{
@@ -74,9 +74,9 @@ const abierta=(x,y,r)=>{const a=anillo(r);return x>=a&&y>=a&&x<N-a&&y<N-a};
 const azar=n=>Math.floor(Math.random()*n);
 const cerca=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))<=1;
 const en=(l,x,y)=>l.find(b=>b.hp>0&&b.x===x&&b.y===y);
-// La patrullera llega a 3 casillas; el portaaviones descansa la ronda siguiente a moverse.
+// La patrullera llega a 3 casillas; el portaaviones descansa la ronda siguiente a moverse, salvo que su casilla se cierre.
 const alcance=b=>b.tipo==='patrullera'?3:1;
-const descansa=(b,r)=>b.tipo==='portaaviones'&&b.movio===r-1;
+const descansa=(b,r)=>b.tipo==='portaaviones'&&b.movio===r-1&&abierta(b.x,b.y,r+1);
 const puede=(l,b,x,y,r)=>{const d=Math.abs(b.x-x)+Math.abs(b.y-y);return b.hp>0&&d>0&&d<=alcance(b)&&!descansa(b,r)&&abierta(x,y,r)&&!en(l.barcos,x,y)&&!l.senuelos.some(s=>s.x===x&&s.y===y)};
 const destinos=(l,i,r)=>{const b=l.barcos[i],o=[];for(let y=b.y-3;y<=b.y+3;y++)for(let x=b.x-3;x<=b.x+3;x++)if(puede(l,b,x,y,r))o.push({t:'mover',b:i,x,y});return o};
 const vive=(l,t)=>l.barcos.some(b=>b.tipo===t&&b.hp>0);
@@ -87,6 +87,9 @@ function flota(tipos=elegir()){const b=[];while(b.length<3){const x=azar(N),y=az
 const ruta=(a,b)=>{const c=[];let{x,y}=a;while(x!==b.x)c.push({x:x+=Math.sign(b.x-x),y});while(y!==b.y)c.push({x,y:y+=Math.sign(b.y-y)});return c};
 // Hace explotar las minas que pisaron los barcos de l; quita de la lista las usadas.
 function pisar(l,antes,minas){const ex=[];l.barcos.forEach((b,i)=>{if(b.hp<1)return;for(const p of ruta(antes[i],b)){const k=minas.findIndex(m=>m.x===p.x&&m.y===p.y);if(k<0)continue;minas.splice(k,1);b.hp--;ex.push({...p,hundio:b.hp<1?b.tipo:null,oro:b.hp<1&&!!b.tesoro});if(b.hp<1){b.x=p.x;b.y=p.y;break}}});return ex}
+// La marea quita 1 vida a cada barco que quedó fuera, nunca la última, y lo empuja a la casilla abierta más cercana.
+function marea(l,r){const g=[];for(const b of l.barcos){if(b.hp<1||abierta(b.x,b.y,r))continue;const golpe=b.hp>1;if(golpe)b.hp--;let m=null;for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!abierta(x,y,r)||en(l.barcos,x,y))continue;const d=Math.abs(b.x-x)+Math.abs(b.y-y)+(l.senuelos.some(s=>s.x===x&&s.y===y)?.5:0);if(!m||d<m.d)m={x,y,d}}
+  b.x=m.x;b.y=m.y;l.senuelos=l.senuelos.filter(s=>s.x!==b.x||s.y!==b.y);g.push({tipo:b.tipo,x:b.x,y:b.y,golpe})}return g}
 const lugares=l=>l.barcos.map(({x,y})=>({x,y}));
 const lado=b=>({barcos:b,senuelos:[],quedan:2,minas:[],quedanMinas:MINAS,furia:false});
 const copia=o=>JSON.parse(JSON.stringify(o));
@@ -119,7 +122,7 @@ function resolver(lados,planes,r,primero=0){
   if(res==='hit'){en(v.barcos,a.x,a.y).hp--;v.furia=true}
   if(res==='decoy')v.senuelos=v.senuelos.filter(s=>s.x!==a.x||s.y!==a.y);
   decidido=perdio(v)}
- lados.forEach((l,i)=>{obs[i].marea=0;l.barcos.forEach(b=>{if(!decidido&&b.hp>0&&!abierta(b.x,b.y,r)){b.hp--;obs[i].marea++}});l.senuelos.forEach(s=>s.ttl--);l.senuelos=l.senuelos.filter(s=>s.ttl>0&&abierta(s.x,s.y,r));l.minas=l.minas.filter(m=>abierta(m.x,m.y,r))});
+ lados.forEach((l,i)=>{obs[i].marea=decidido?[]:marea(l,r);l.senuelos.forEach(s=>s.ttl--);l.senuelos=l.senuelos.filter(s=>s.ttl>0&&abierta(s.x,s.y,r));l.minas=l.minas.filter(m=>abierta(m.x,m.y,r))});
  obs.forEach((o,i)=>{const v=lados[1-i].barcos;o.rivalVivos=v.filter(b=>b.hp>0).length;o.rivalCaidos=v.filter(b=>b.hp<1).map(b=>b.tipo)});
  const cae=lados.map(perdio);let fin=null;
  if(cae[0]&&cae[1])fin='empate';else if(cae[0])fin=1;else if(cae[1])fin=0;else if(r>=MAXR)fin='empate';
@@ -158,7 +161,7 @@ class Capitan{
   if(o.rivalSonares.length&&!o.rivalSecretos&&!this.van.includes('fragata'))this.sinFragata=true;
   const clave=q=>q.map(m=>m.x+','+m.y+m.hundio).sort().join(),visto=clave(o.minas),tipos=p=>p.barcos.map(b=>b.tipo);
   const encaja=p=>(!p.ex||clave(p.ex)===visto)&&this.van.every(t=>tipos(p).includes(t))&&(!o.rivalSecretos||vive(p,'fragata'))&&(!o.rivalSonares.length||o.rivalSecretos>0||!vive(p,'fragata'))&&o.sonares.every(s=>contar(p,s)===s.n)&&(!o.torpedo||resultado(p,o.torpedo)===o.torpedo.res)&&(!o.rivalTorpedo||p.barcos.some(b=>b.hp>0&&b.y===o.rivalTorpedo.fila));
-  const cerrar=p=>{p=copia(p);const t=o.torpedo;p.furia=t?.res==='hit';if(p.furia)en(p.barcos,t.x,t.y).hp--;if(t?.res==='decoy')p.senuelos=p.senuelos.filter(s=>s.x!==t.x||s.y!==t.y);p.barcos.forEach(b=>{if(b.hp>0&&!abierta(b.x,b.y,r))b.hp--});p.senuelos.forEach(s=>s.ttl--);p.senuelos=p.senuelos.filter(s=>s.ttl>0);return p};
+  const cerrar=p=>{p=copia(p);const t=o.torpedo;p.furia=t?.res==='hit';if(p.furia)en(p.barcos,t.x,t.y).hp--;if(t?.res==='decoy')p.senuelos=p.senuelos.filter(s=>s.x!==t.x||s.y!==t.y);marea(p,r);p.senuelos.forEach(s=>s.ttl--);p.senuelos=p.senuelos.filter(s=>s.ttl>0);return p};
   const vivos=p=>p.barcos.every(b=>(b.hp<1)===o.rivalCaidos.includes(b.tipo));
   let q=this.ps.filter(encaja).map(cerrar).filter(vivos);
   if(q.length<25)for(let i=0;i<9000&&q.length<120;i++){const p=this.posible();p.barcos.forEach(b=>{b.hp=antes.includes(b.tipo)||mina.includes(b.tipo)?0:o.rivalCaidos.includes(b.tipo)?1:1+azar(b.hp)});for(const m of o.minas){const v=p.barcos.filter(b=>b.hp>0);if(!m.hundio&&v.length&&!en(v,m.x,m.y))Object.assign(v[azar(v.length)],{x:m.x,y:m.y})}if(Math.random()<.35)p.senuelos.push({x:azar(8),y:azar(8),ttl:2});if(encaja(p)){const c=cerrar(p);if(vivos(c))q.push(c)}}
@@ -203,7 +206,7 @@ function jugar(){if(S.fase!=='plan')return;clearInterval(tic);const r=S.r,antes=
  const m=[];o.minas.forEach(z=>m.push(`¡Explotó tu mina en ${cas(z)}! Dañó un barco de Bruma.`));o.rivalMinas.forEach(z=>m.push(`Tu barco pisó una mina de Bruma en ${cas(z)}.`));o.sonares.forEach(s=>{S.marcas.push({...s,tipo:'sonar',r});m.push(`Tu sonar en ${cas(s)} detectó ${s.n}.`)});
  if(o.torpedo){S.marcas.push({...o.torpedo,tipo:'torpedo',r});m.push(`Tu torpedo a ${cas(o.torpedo)}: `+{hit:'¡impacto!',near:'falló, pero hay un barco real al lado.',miss:'falló y no hay barcos reales al lado.',decoy:'destruiste un señuelo.'}[o.torpedo.res])}
  o.rivalSonares.forEach(s=>m.push(`Bruma buscó alrededor de ${cas(s)}.`));if(o.rivalSecretos)m.push('Bruma usó un sonar secreto de su fragata.');if(o.rivalTorpedo)m.push(`Bruma disparó a ${cas(o.rivalTorpedo)}${{hit:' y te dio',near:': falló, pero ya sabe que tienes un barco al lado',miss:': falló y no tienes barcos al lado',decoy:': destruyó tu señuelo'}[o.rivalTorpedo.res]}. Disparó desde su fila ${o.rivalTorpedo.fila+1}.`);
- if(o.cancelado)m.push('Tu torpedo no salió: '+(o.porMina?PORMINA[o.porMina]:'Bruma disparó primero y hundió '+(fin===1?'tu buque insignia.':'el barco que iba a disparar.')));if(o.rivalCancelado)m.push(o.rivalPorMina?'Bruma ya no pudo lanzar su torpedo: '+PORMINA[o.rivalPorMina]:'Disparaste primero y Bruma ya no pudo lanzar su torpedo.');if(o.marea)m.push(`La marea golpeó ${o.marea} de tus barcos.`);const caen=i=>S.lados[i].barcos.filter((b,j)=>antes[i][j]>0&&b.hp<1);caen(1).forEach(b=>m.push(`Se hundió ${EL[b.tipo]} de Bruma${b.tesoro?', su buque insignia':', pero no era su buque insignia'}.`));caen(0).forEach(b=>m.push(`Se hundió ${EL[b.tipo].replace(/^el |^la /,'tu ')}${b.tesoro?', tu buque insignia':''}.`));if(fin===null&&S.lados[0].furia)m.push('¡Furia! Tienes 4 movimientos.');if(fin===null&&S.lados[1].furia)m.push('Bruma entra en furia: tendrá 4 movimientos.');S.caidos=o.rivalCaidos;S.sabe=[...new Set([...S.sabe,...o.rivalCaidos,...(o.rivalSecretos?['fragata']:[]),...(o.rivalMinas.length?['minador']:[])])];if(S.her==='mina'&&(!M.vive(S.lados[0],'minador')||!S.lados[0].quedanMinas))S.her='sonar';S.pistas=o;S.miTiro=obs[1].rivalTorpedo;
+ if(o.cancelado)m.push('Tu torpedo no salió: '+(o.porMina?PORMINA[o.porMina]:'Bruma disparó primero y hundió '+(fin===1?'tu buque insignia.':'el barco que iba a disparar.')));if(o.rivalCancelado)m.push(o.rivalPorMina?'Bruma ya no pudo lanzar su torpedo: '+PORMINA[o.rivalPorMina]:'Disparaste primero y Bruma ya no pudo lanzar su torpedo.');o.marea.forEach(z=>m.push(`La marea empujó a ${EL[z.tipo].replace(/^el /,'tu ').replace(/^la /,'tu ')} a ${cas(z)}${z.golpe?' y le quitó 1 vida':', sin quitarle su última vida'}.`));const caen=i=>S.lados[i].barcos.filter((b,j)=>antes[i][j]>0&&b.hp<1);caen(1).forEach(b=>m.push(`Se hundió ${EL[b.tipo]} de Bruma${b.tesoro?', su buque insignia':', pero no era su buque insignia'}.`));caen(0).forEach(b=>m.push(`Se hundió ${EL[b.tipo].replace(/^el |^la /,'tu ')}${b.tesoro?', tu buque insignia':''}.`));if(fin===null&&S.lados[0].furia)m.push('¡Furia! Tienes 4 movimientos.');if(fin===null&&S.lados[1].furia)m.push('Bruma entra en furia: tendrá 4 movimientos.');S.caidos=o.rivalCaidos;S.sabe=[...new Set([...S.sabe,...o.rivalCaidos,...(o.rivalSecretos?['fragata']:[]),...(o.rivalMinas.length?['minador']:[])])];if(S.her==='mina'&&(!M.vive(S.lados[0],'minador')||!S.lados[0].quedanMinas))S.her='sonar';S.pistas=o;S.miTiro=obs[1].rivalTorpedo;
  const cayo=(t,i)=>{if(t?.res==='hit'){const b=caen(i).find(b=>b.x===t.x&&b.y===t.y);t.hundio=b?.tipo;t.oro=b?.tesoro}};cayo(o.torpedo,1);cayo(o.rivalTorpedo,0);S.anima=true;
  const a1=m.findIndex(k=>k.startsWith('Tu torpedo a')),a2=m.findIndex(k=>k.startsWith('Bruma disparó a'));if(pri===1&&a1>=0&&a2>a1)[m[a1],m[a2]]=[m[a2],m[a1]];if(!m.length)m.push('Todo en silencio.');S.log.unshift(`Ronda ${r}: ${m.join(' ')}`);S.hist.push({r,lados:M.copia(S.lados),o,mt:S.miTiro});S.plan=[];
  if(fin!==null){S.fase='fin';S.fin=fin;S.ver=S.hist.length-1}else{S.r++;if(!(S.lados[0].barcos[S.sel].hp>0))S.sel=S.lados[0].barcos.findIndex(b=>b.hp>0)}
@@ -241,7 +244,7 @@ function carteles(){const f=S.fase==='fin',h=f?S.hist[S.ver]:null,P=f?h.o:S.pist
   if(b?.res==='hit')cartel('#cartelMio',b.oro?'¡HUNDIERON TU BUQUE INSIGNIA ★!':b.hundio?`¡TE HUNDIERON ${EL[b.hundio].toUpperCase()}!`:`¡TE DIERON en ${cas(b)}!${!f&&M.destinos(S.lados[0],S.lados[0].barcos.findIndex(q=>q.hp>0&&q.x===b.x&&q.y===b.y),S.r).length?' Muévete':''}`,'mal');
   else if(mb.length){const z=peor(mb);cartel('#cartelMio',z.oro?'¡UNA MINA HUNDIÓ TU INSIGNIA ★!':z.hundio?`¡UNA MINA HUNDIÓ ${EL[z.hundio].toUpperCase()}!`:`¡PISASTE UNA MINA en ${cas(z)}!`,'mal')}
   else if(P.rivalCancelado)cartel('#cartelMio','¡Lo hundiste antes de que disparara!','salvo');
-  else if(P.marea)cartel('#cartelMio','¡La marea golpeó tu barco!','mal');
+  else if(P.marea?.length){const z=P.marea.find(z=>z.golpe)||P.marea[0];cartel('#cartelMio',`La marea te empujó a ${cas(z)}${z.golpe?': -1 vida':''}`,'mal')}
   else cartel('#cartelMio',b?`Disparó a ${cas(b)}: `+{near:'¡casi! Sabe que estás cerca',miss:'falló lejos de ti',decoy:'le dio a tu barco falso'}[b.res]:'Bruma no disparó',b?.res==='near'?'casi':'')}
  const mios=(f?h.lados[0]:S.lados[0]).barcos,caidos=(f?h.o.rivalCaidos:S.caidos)||[];
  $('#flotaMia').innerHTML=mios.map(q=>`<span class="${q.hp>0?'':'x'}" title="${q.tipo}"><img alt="${q.tipo}" src="${foto(q)}">${q.tesoro?'★':''}${q.hp>0?'♥'.repeat(q.hp):'hundido'}</span>`).join('');

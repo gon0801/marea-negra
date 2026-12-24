@@ -50,5 +50,14 @@ for(let i=0;i<200;i++){const t=M.flota().map(b=>b.tipo);assert.equal(new Set(t).
  // Dos insignias hundidas por minas a la vez: empate. La marea borra las minas del borde.
  g=[L(1,2,4),L(1,2,4)];g.forEach(l=>l.minas=[{x:1,y:2}]);assert.equal(M.resolver(g,[[mv(0,1,2)],[mv(0,1,2)]],3).fin,'empate');
  g=[f(),f()];g[0].minas=[{x:0,y:3},{x:3,y:3}];M.resolver(g,[[],[]],12);assert.deepEqual(g[0].minas,[{x:3,y:3}])}
+// Marea: un solo golpe y empujón adentro; nadie queda atrapado, ni en la esquina ni con sus barcos alrededor.
+{const L=(hp=2)=>M.lado([{x:0,y:0,hp,tipo:'fragata',tesoro:true},{x:1,y:1,hp:2,tipo:'minador'},{x:5,y:5,hp:4,tipo:'portaaviones'}]);
+ let g=[L(),L()];g[0].minas=[{x:2,y:1}];let z=M.resolver(g,[[],[]],12);assert.equal(z.obs[0].marea.length,1);assert.equal(g[0].barcos[0].hp,1);assert(M.abierta(g[0].barcos[0].x,g[0].barcos[0].y,12));assert(g[0].barcos[0].x!==1||g[0].barcos[0].y!==1);
+ z=M.resolver(g,[[],[]],13);assert.equal(z.obs[0].marea.length,0);assert.equal(g[0].barcos[0].hp,1);
+ g=[L(1),L()];z=M.resolver(g,[[],[]],12);assert.equal(z.fin,null);assert.equal(z.obs[0].marea[0].golpe,false);assert.equal(g[0].barcos[0].hp,1);assert(M.abierta(g[0].barcos[0].x,g[0].barcos[0].y,12));
+ // Mar mínimo de 2×2 lleno de barcos y señuelos: también cabe.
+ g=[M.lado([{x:3,y:3,hp:2,tipo:'fragata',tesoro:true},{x:4,y:4,hp:2,tipo:'minador'},{x:2,y:2,hp:2,tipo:'patrullera'}]),L()];g[0].senuelos=[{x:3,y:4,ttl:3},{x:4,y:3,ttl:3}];g[1].barcos.forEach((b,i)=>Object.assign(b,{x:3+i%2,y:3+(i>>1)}));M.resolver(g,[[],[]],22);assert(M.abierta(g[0].barcos[2].x,g[0].barcos[2].y,22));assert.equal(g[0].senuelos.length,1);
+ // El portaaviones puede salir de una casilla que se cierra aunque se haya movido.
+ const p={x:0,y:3,hp:4,tipo:'portaaviones',movio:10};assert.equal(M.descansa(p,11),false);assert.equal(M.descansa({...p,x:3},11),true)}
 // Uso: node prueba.mjs [azar|capitan]; sin argumento corre las dos.
 for(const [n,A,B] of [['Capitán vs azar',M.Capitan,Azar],['Capitán vs capitán',M.Capitan,M.Capitan]].filter(k=>!process.argv[2]||k[0].endsWith(process.argv[2].replace('capitan','capitán')))){let w=[0,0,0],rs=[];for(let i=0;i<150;i++){const g=juega(A,B);w[g.fin==='empate'?2:g.fin]++;rs.push(g.r)}rs.sort((a,b)=>a-b);console.log(n,'gana/pierde/empata',w.join('/'),'rondas mediana',rs[75],'min',rs[0],'max',rs[149])}
